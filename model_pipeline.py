@@ -1,4 +1,5 @@
 import joblib
+import mlflow
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
@@ -261,6 +262,43 @@ def save_model(
 def load_model(path="task5_modele_statut.joblib"):
     """Charge un modèle sauvegardé (dictionnaire modele/scaler/variables/classes)."""
     return joblib.load(path)
+
+
+MLFLOW_URI = "sqlite:///mlflow.db"
+MLFLOW_EXPERIENCE = "statut_professionnel"
+RAPPORT = "rapport_classification.txt"
+
+
+def configurer_mlflow():
+    """Configure le stockage et l'expérience MLflow."""
+    mlflow.set_tracking_uri(MLFLOW_URI)
+    mlflow.set_experiment(MLFLOW_EXPERIENCE)
+
+
+def suivre_entrainement(model):
+    """Enregistre les hyperparamètres et le modèle dans MLflow."""
+    configurer_mlflow()
+    with mlflow.start_run(run_name="random_forest") as run:
+        for nom in ["n_estimators", "max_depth", "min_samples_leaf", "random_state"]:
+            mlflow.log_param(nom, model.get_params()[nom])
+        mlflow.sklearn.log_model(
+            model,
+            name="modele",
+            pip_requirements="requirements.txt",
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
+        )
+    model.run_id = run.info.run_id
+
+
+def suivre_evaluation(model, scores):
+    """Enregistre les métriques et le rapport dans MLflow."""
+    configurer_mlflow()
+    with mlflow.start_run(run_id=getattr(model, "run_id", None)):
+        for nom in ["f1_macro", "accuracy", "balanced_accuracy", "roc_auc_ovr"]:
+            mlflow.log_metric(nom, scores[nom])
+        with open(RAPPORT, "w", encoding="utf-8") as fichier:
+            fichier.write(scores["report"])
+        mlflow.log_artifact(RAPPORT)
 
 
 VALEURS = {

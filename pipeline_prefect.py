@@ -7,6 +7,7 @@ pipeline_prefect.py - Orchestration du pipeline ML (Tâche 5) avec Prefect.
     python pipeline_prefect.py --flow evaluate
     python pipeline_prefect.py --flow all
     python pipeline_prefect.py --flow api
+    python pipeline_prefect.py --flow mlflow
 """
 
 import argparse
@@ -17,10 +18,13 @@ import joblib
 from prefect import flow, task
 
 from model_pipeline import (
+    MLFLOW_URI,
     evaluate_model,
     load_model,
     prepare_data,
     save_model,
+    suivre_entrainement,
+    suivre_evaluation,
     train_model,
 )
 
@@ -74,7 +78,9 @@ def preparer_donnees():
 
 @task(name="Entraînement du modèle")
 def entrainer_modele(data):
-    return train_model(data["X_train"], data["y_train"], data["w_train"])
+    model = train_model(data["X_train"], data["y_train"], data["w_train"])
+    suivre_entrainement(model)
+    return model
 
 
 @task(name="Sauvegarde du modèle")
@@ -102,6 +108,7 @@ def evaluer_modele(sauvegarde, data):
     for nom in ["f1_macro", "accuracy", "balanced_accuracy", "roc_auc_ovr"]:
         print(f"{nom:<18}: {scores[nom]:.3f}")
     print(scores["report"])
+    suivre_evaluation(sauvegarde["modele"], scores)
     return scores
 
 
@@ -128,6 +135,25 @@ def lancer_api():
             "127.0.0.1",
             "--port",
             "8000",
+        ],
+        check=True,
+    )
+
+
+@task(name="Lancement de MLflow")
+def lancer_mlflow():
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mlflow",
+            "ui",
+            "--backend-store-uri",
+            MLFLOW_URI,
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "5000",
         ],
         check=True,
     )
@@ -179,6 +205,11 @@ def flow_api():
     lancer_api()
 
 
+@flow(name="mlflow", log_prints=True)
+def flow_mlflow():
+    lancer_mlflow()
+
+
 FLOWS = {
     "install": flow_install,
     "code": flow_code,
@@ -187,6 +218,7 @@ FLOWS = {
     "evaluate": flow_evaluate,
     "all": flow_all,
     "api": flow_api,
+    "mlflow": flow_mlflow,
 }
 
 if __name__ == "__main__":

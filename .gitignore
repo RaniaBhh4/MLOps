@@ -1,4 +1,6 @@
 venv/
 __pycache__/
 *.joblib
-
+mlflow.db
+mlruns/
+rapport_classification.txt
