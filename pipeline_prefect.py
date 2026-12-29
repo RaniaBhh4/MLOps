@@ -6,6 +6,7 @@ pipeline_prefect.py - Orchestration du pipeline ML (Tâche 5) avec Prefect.
     python pipeline_prefect.py --flow train
     python pipeline_prefect.py --flow evaluate
     python pipeline_prefect.py --flow all
+    python pipeline_prefect.py --flow api
 """
 
 import argparse
@@ -115,6 +116,23 @@ def predire(sauvegarde, data, n=5):
         )
 
 
+@task(name="Lancement de l'API")
+def lancer_api():
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8000",
+        ],
+        check=True,
+    )
+
+
 # ----------------------------------------------------------------- flows
 @flow(name="install", log_prints=True)
 def flow_install():
@@ -156,6 +174,11 @@ def flow_all():
     predire(sauvegarde, data)
 
 
+@flow(name="api", log_prints=True)
+def flow_api():
+    lancer_api()
+
+
 FLOWS = {
     "install": flow_install,
     "code": flow_code,
@@ -163,6 +186,7 @@ FLOWS = {
     "entrainement": flow_train,
     "evaluate": flow_evaluate,
     "all": flow_all,
+    "api": flow_api,
 }
 
 if __name__ == "__main__":

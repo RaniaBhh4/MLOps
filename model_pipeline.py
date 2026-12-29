@@ -261,3 +261,84 @@ def save_model(
 def load_model(path="task5_modele_statut.joblib"):
     """Charge un modèle sauvegardé (dictionnaire modele/scaler/variables/classes)."""
     return joblib.load(path)
+
+
+VALEURS = {
+    "education": [
+        "Preschool",
+        "1st-4th",
+        "5th-6th",
+        "7th-8th",
+        "9th",
+        "10th",
+        "11th",
+        "12th",
+        "HS-grad",
+        "Some-college",
+        "Assoc-voc",
+        "Assoc-acdm",
+        "Bachelors",
+        "Masters",
+        "Prof-school",
+        "Doctorate",
+    ],
+    "occupation": [
+        "Adm-clerical",
+        "Armed-Forces",
+        "Craft-repair",
+        "Exec-managerial",
+        "Farming-fishing",
+        "Handlers-cleaners",
+        "Machine-op-inspct",
+        "Other-service",
+        "Priv-house-serv",
+        "Prof-specialty",
+        "Protective-serv",
+        "Sales",
+        "Tech-support",
+        "Transport-moving",
+    ],
+    "marital-status": [
+        "Divorced",
+        "Married-AF-spouse",
+        "Married-civ-spouse",
+        "Married-spouse-absent",
+        "Never-married",
+        "Separated",
+        "Widowed",
+    ],
+    "relationship": [
+        "Husband",
+        "Not-in-family",
+        "Other-relative",
+        "Own-child",
+        "Unmarried",
+        "Wife",
+    ],
+}
+
+
+def predict(sauvegarde, profil):
+    """Prédit le statut professionnel d'un profil."""
+    for colonne, valeurs in VALEURS.items():
+        if profil[colonne] not in valeurs:
+            raise ValueError(
+                f"{colonne} invalide : {profil[colonne]}. Valeurs possibles : {valeurs}"
+            )
+
+    df = pd.DataFrame([profil])
+    df["education-num"] = VALEURS["education"].index(profil["education"]) + 1
+    df = create_features(df)
+    df = pd.get_dummies(
+        df, columns=["occupation", "marital-status", "relationship"], dtype=int
+    )
+    variables = sauvegarde["variables"]
+    X = df.reindex(columns=variables, fill_value=0)
+    X = pd.DataFrame(sauvegarde["scaler"].transform(X), columns=variables)
+
+    probas = sauvegarde["modele"].predict_proba(X)[0]
+    classes = sauvegarde["classes"]
+    return {
+        "statut": classes[int(probas.argmax())],
+        "probabilites": {c: round(float(p), 3) for c, p in zip(classes, probas)},
+    }
