@@ -12,19 +12,24 @@ import os
 
 import joblib
 
-from model_pipeline import (evaluate_model, load_model, prepare_data,
-                            save_model, train_model)
+from model_pipeline import (
+    evaluate_model,
+    load_model,
+    prepare_data,
+    save_model,
+    train_model,
+)
 
-DONNEES_PREPAREES = 'donnees_preparees.joblib'
-MODELE = 'task5_modele_statut.joblib'
+DONNEES_PREPAREES = "donnees_preparees.joblib"
+MODELE = "task5_modele_statut.joblib"
 
 
 def etape_prepare():
     print("=== Préparation des données ===")
     data = prepare_data()
     joblib.dump(data, DONNEES_PREPAREES)
-    print("X_train :", data['X_train'].shape, "| X_test :", data['X_test'].shape)
-    print("Variables sélectionnées :", len(data['features']))
+    print("X_train :", data["X_train"].shape, "| X_test :", data["X_test"].shape)
+    print("Variables sélectionnées :", len(data["features"]))
     print("Données sauvegardées :", DONNEES_PREPAREES, "\n")
 
 
@@ -37,9 +42,14 @@ def charger_donnees():
 def etape_train():
     data = charger_donnees()
     print("=== Entraînement (Random Forest) ===")
-    model = train_model(data['X_train'], data['y_train'], data['w_train'])
-    save_model(model, MODELE, scaler=data['scaler'],
-               features=data['features'], classes=data['classes'])
+    model = train_model(data["X_train"], data["y_train"], data["w_train"])
+    save_model(
+        model,
+        MODELE,
+        scaler=data["scaler"],
+        features=data["features"],
+        classes=data["classes"],
+    )
     print("Modèle sauvegardé :", MODELE, "\n")
 
 
@@ -47,21 +57,22 @@ def etape_evaluate():
     data = charger_donnees()
     print("=== Évaluation ===")
     sauvegarde = load_model(MODELE)
-    scores = evaluate_model(sauvegarde['modele'], data['X_test'],
-                            data['y_test'], sauvegarde['classes'])
-    for nom in ['f1_macro', 'accuracy', 'balanced_accuracy', 'roc_auc_ovr']:
+    scores = evaluate_model(
+        sauvegarde["modele"], data["X_test"], data["y_test"], sauvegarde["classes"]
+    )
+    for nom in ["f1_macro", "accuracy", "balanced_accuracy", "roc_auc_ovr"]:
         print(f"{nom:<18}: {scores[nom]:.3f}")
-    print("\n" + scores['report'])
+    print("\n" + scores["report"])
     print("Matrice de confusion (lignes = vraies classes) :")
-    print(scores['confusion_matrix'])
+    print(scores["confusion_matrix"])
 
 
 def main():
     parser = argparse.ArgumentParser(description="Pipeline ML - Tâche 5")
-    parser.add_argument('--prepare', action='store_true', help="préparer les données")
-    parser.add_argument('--train', action='store_true', help="entraîner le modèle")
-    parser.add_argument('--evaluate', action='store_true', help="évaluer le modèle")
-    parser.add_argument('--all', action='store_true', help="toutes les étapes")
+    parser.add_argument("--prepare", action="store_true", help="préparer les données")
+    parser.add_argument("--train", action="store_true", help="entraîner le modèle")
+    parser.add_argument("--evaluate", action="store_true", help="évaluer le modèle")
+    parser.add_argument("--all", action="store_true", help="toutes les étapes")
     args = parser.parse_args()
 
     if not (args.prepare or args.train or args.evaluate or args.all):
@@ -74,5 +85,5 @@ def main():
         etape_evaluate()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

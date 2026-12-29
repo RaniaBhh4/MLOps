@@ -4,6 +4,11 @@ scikit-learn
 matplotlib
 jupyter
 mlflow
-fastapi
+fastapi<0.155
 uvicorn
 joblib
+prefect
+black
+flake8
+bandit
+pytest
