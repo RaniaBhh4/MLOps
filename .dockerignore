@@ -1,0 +1,7 @@
+*
+!app.py
+!model_pipeline.py
+!requirements-docker.txt
+!adult.data.csv
+!adult.test.csv
+!artefacts/task5_modele_statut.joblib

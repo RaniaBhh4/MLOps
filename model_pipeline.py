@@ -1,3 +1,5 @@
+import os
+
 import joblib
 import mlflow
 import numpy as np
@@ -264,7 +266,7 @@ def load_model(path="task5_modele_statut.joblib"):
     return joblib.load(path)
 
 
-MLFLOW_URI = "sqlite:///mlflow.db"
+MLFLOW_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
 MLFLOW_EXPERIENCE = "statut_professionnel"
 RAPPORT = "rapport_classification.txt"
 
@@ -299,6 +301,24 @@ def suivre_evaluation(model, scores):
         with open(RAPPORT, "w", encoding="utf-8") as fichier:
             fichier.write(scores["report"])
         mlflow.log_artifact(RAPPORT)
+
+
+def suivre_modele(model, path):
+    """Enregistre le fichier du modèle comme artefact MLflow."""
+    configurer_mlflow()
+    with mlflow.start_run(run_id=getattr(model, "run_id", None)):
+        mlflow.log_artifact(path)
+
+
+def recuperer_modele(path, dossier):
+    """Télécharge le modèle du dernier run MLflow."""
+    configurer_mlflow()
+    runs = mlflow.search_runs(max_results=1, output_format="list")
+    if not runs:
+        raise RuntimeError("Aucun run MLflow : lancer d'abord le flow train")
+    return mlflow.artifacts.download_artifacts(
+        run_id=runs[0].info.run_id, artifact_path=path, dst_path=dossier
+    )
 
 
 VALEURS = {

@@ -8,6 +8,7 @@ pipeline_prefect.py - Orchestration du pipeline ML (Tâche 5) avec Prefect.
     python pipeline_prefect.py --flow all
     python pipeline_prefect.py --flow api
     python pipeline_prefect.py --flow mlflow
+    python pipeline_prefect.py --flow cd
 """
 
 import argparse
@@ -22,14 +23,20 @@ from model_pipeline import (
     evaluate_model,
     load_model,
     prepare_data,
+    recuperer_modele,
     save_model,
     suivre_entrainement,
     suivre_evaluation,
+    suivre_modele,
     train_model,
 )
 
 DONNEES_PREPAREES = "donnees_preparees.joblib"
 MODELE = "task5_modele_statut.joblib"
+ARTEFACTS = "artefacts"
+IMAGE = "rania_benhadjhamida_4dasi9_mlops"
+IMAGE_HUB = f"raniabhh/{IMAGE}:latest"
+CONTENEUR = "api_mlops"
 FICHIERS = ["model_pipeline.py", "main.py", "pipeline_prefect.py"]
 
 
@@ -92,6 +99,7 @@ def sauvegarder_modele(model, data):
         features=data["features"],
         classes=data["classes"],
     )
+    suivre_modele(model, MODELE)
     print("Modèle sauvegardé :", MODELE)
 
 
@@ -159,6 +167,28 @@ def lancer_mlflow():
     )
 
 
+@task(name="Récupération du modèle MLflow")
+def recuperer_artefacts():
+    print("Modèle récupéré :", recuperer_modele(MODELE, ARTEFACTS))
+
+
+@task(name="Construction de l'image Docker")
+def construire_image():
+    executer(["docker", "build", "-q", "-t", IMAGE, "."])
+
+
+@task(name="Push de l'image sur Docker Hub")
+def pousser_image():
+    executer(["docker", "tag", IMAGE, IMAGE_HUB])
+    executer(["docker", "push", "-q", IMAGE_HUB])
+
+
+@task(name="Lancement du conteneur")
+def lancer_conteneur():
+    executer(["docker", "rm", "-f", CONTENEUR])
+    executer(["docker", "run", "-d", "--name", CONTENEUR, "-p", "8000:8000", IMAGE_HUB])
+
+
 # ----------------------------------------------------------------- flows
 @flow(name="install", log_prints=True)
 def flow_install():
@@ -210,6 +240,14 @@ def flow_mlflow():
     lancer_mlflow()
 
 
+@flow(name="cd", log_prints=True)
+def flow_cd():
+    recuperer_artefacts()
+    construire_image()
+    pousser_image()
+    lancer_conteneur()
+
+
 FLOWS = {
     "install": flow_install,
     "code": flow_code,
@@ -219,6 +257,7 @@ FLOWS = {
     "all": flow_all,
     "api": flow_api,
     "mlflow": flow_mlflow,
+    "cd": flow_cd,
 }
 
 if __name__ == "__main__":
